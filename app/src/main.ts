@@ -4,6 +4,7 @@ import App from './App.vue';
 import router from './router/index';
 import { restaurerPanier } from './composables/usePanier';
 import { restaurerFavoris } from './composables/useFavoris';
+import './firebase';
 
 /* CSS indispensable au fonctionnement des composants Ionic */
 import '@ionic/vue/css/core.css';
