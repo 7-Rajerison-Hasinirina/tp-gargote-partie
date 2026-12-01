@@ -50,6 +50,8 @@ git status               # votre dernier commit est celui de la fiche 04
 git add . && git commit -m "ajout partie 2"
 ```
 
+- 
+
 ### Vous n'avez pas terminé la partie 1 ?
 
 Le dossier `app-reference/` contient une application qui correspond à la fin de la
