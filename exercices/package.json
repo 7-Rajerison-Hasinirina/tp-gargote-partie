@@ -1,0 +1,19 @@
+{
+  "name": "gargote-exercices",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Exercices du TP Ionic : diagnostic JavaScript (fiche 00) et mini-cours TypeScript (fiche 06)",
+  "scripts": {
+    "js": "node js/verifier.js",
+    "ts:types": "tsc --noEmit",
+    "ts": "tsc --noEmit && tsx ts/verifier.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@capacitor/preferences": "^8.0.1"
+  }
+}
