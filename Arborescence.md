@@ -158,7 +158,7 @@ Routes principales :
 - `app/src/router/index.ts` : navigation.
 - `app/src/views/` : pages de menu, detail, panier et commandes.
 - `app/src/composables/` : gestion reactive du panier et des favoris.
-- `app/src/services/` : appels API et stockage local.
+- `app/src/services/` : accès Firestore et stockage local.
 - `app/src/types/gargote.ts` : modeles TypeScript des donnees.
 - `app/src/utils/format.ts` : fonctions de formatage.
 - `app/src/theme/variables.css` : theme Ionic.
@@ -220,7 +220,7 @@ NouvelleCommande
 
 ```text
 Commande
-|-- id: number
+|-- id: string (identifiant du document Firestore)
 |-- table: number
 |-- date: string
 |-- statut: en_attente | confirmee | terminee | annulee

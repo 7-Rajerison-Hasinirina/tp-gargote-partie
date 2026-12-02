@@ -7,7 +7,7 @@ export interface Plat {
   id: number;
   nom: string;
   description: string;
-  /** Montant envoyé par l'API sous forme de chaîne : "6000.00" */
+  /** Montant Firestore normalisé en chaîne : "6000.00". */
   prix: string;
   categorie_id: number;
   disponible: boolean;
@@ -29,7 +29,7 @@ export interface LigneCommande {
 }
 
 export interface Commande {
-  id: number;
+  id: string;
   table: number;
   date: string;
   statut: StatutCommande;

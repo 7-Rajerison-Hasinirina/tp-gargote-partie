@@ -130,7 +130,7 @@ async function charger(): Promise<void> {
   try {
     plats.value = await api.getPlats(categorieId);
   } catch (e) {
-    erreur.value = "Impossible de joindre l'API. Est-elle lancée ?";
+    erreur.value = 'Impossible de charger le menu depuis Firebase.';
     console.error(e);
   } finally {
     chargement.value = false;

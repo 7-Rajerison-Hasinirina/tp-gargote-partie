@@ -111,7 +111,7 @@ async function charger(): Promise<void> {
   try {
     commandes.value = await api.getCommandes();
   } catch (e: unknown) {
-    erreur.value = "Impossible de charger les commandes. L'API est-elle lancée ?";
+    erreur.value = 'Impossible de charger les commandes depuis Firebase.';
     console.error(e);
   } finally {
     chargement.value = false;
