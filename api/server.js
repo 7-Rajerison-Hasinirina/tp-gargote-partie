@@ -20,7 +20,7 @@ const LATENCE_MS = Number(process.env.LATENCE_MS || 300); // simule un réseau m
 const API_VERSION = process.argv.includes('--v2') ? '2' : '1';
 
 /* ------------------------------------------------------------------ */
-/*  Données              d                                               */
+/*  Données              d                               d                */
 /* ------------------------------------------------------------------ */
 const categories = [
   { id: 1, nom: 'Plats' },
