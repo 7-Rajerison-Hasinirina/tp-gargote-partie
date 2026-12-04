@@ -1,0 +1,42 @@
+{
+  "name": "taekwondo-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Application mobile hors ligne de gestion du Club Faneva Taekwondo ITF",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 8101",
+    "predev": "npm run copy:sqlite-wasm",
+    "typecheck": "vue-tsc --noEmit",
+    "prebuild": "npm run copy:sqlite-wasm",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "copy:sqlite-wasm": "mkdir -p public/assets && cp node_modules/sql.js/dist/sql-wasm.wasm public/assets/sql-wasm.wasm"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.0",
+    "@capacitor/share": "^8.0.1",
+    "@ionic/vue": "9.0.7",
+    "@ionic/vue-router": "9.0.7",
+    "ionicons": "8.1.0",
+    "jeep-sqlite": "2.8.0",
+    "jspdf": "^4.2.1",
+    "sql.js": "1.11.0",
+    "vue": "3.5.43",
+    "vue-router": "5.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "@vitejs/plugin-vue": "6.0.10",
+    "@vue/tsconfig": "^0.9.1",
+    "typescript": "^6.0.3",
+    "vite": "8.3.4",
+    "vue-tsc": "^3.3.13"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

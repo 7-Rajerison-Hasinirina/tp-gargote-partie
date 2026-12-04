@@ -1,0 +1,8 @@
+{
+  "appId": "mg.itu.taekwondo",
+  "appName": "Club Faneva",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
