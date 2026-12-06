@@ -191,6 +191,11 @@ export async function setFavorite(id: string, favorite: boolean): Promise<void> 
   await persistWebStore();
 }
 
+export async function setMealDate(id: string, date: string): Promise<void> {
+  await db().run('UPDATE laoka SET laoka_date = ? WHERE id = ?', [date, id]);
+  await persistWebStore();
+}
+
 export async function deleteMeal(id: string): Promise<void> {
   await db().run('DELETE FROM laoka WHERE id = ?', [id]);
   await persistWebStore();

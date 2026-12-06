@@ -47,6 +47,10 @@ jobs:
         working-directory: laoka
         run: npx cap add android
 
+      - name: Apply Laoka launcher icon
+        working-directory: laoka
+        run: sh scripts/apply-android-icon.sh
+
       - name: Sync Capacitor
         working-directory: laoka
         run: npx cap sync android

@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header class="app-header">
       <ion-toolbar>
-        <div slot="start" class="brand-mark"><ion-icon :icon="restaurantOutline" /></div>
+        <div slot="start" class="brand-mark"><img src="/laoka-icon.svg" alt="" /></div>
         <div class="brand-copy">
           <strong>laoka<span>.</span></strong>
           <small>SAKAFO ISAN’ANDRO</small>
@@ -130,8 +130,15 @@
           <div class="section-title">
             <div><p class="eyebrow">VOS RECETTES AIMÉES</p><h2>Mes favoris <span class="gold-heart">♥</span></h2></div>
           </div>
-          <div v-if="favorites.length" class="meal-list">
-            <article v-for="meal in favorites" :key="meal.id" class="meal-card">
+          <div class="favorite-filters">
+            <ion-searchbar v-model="favoriteSearch" placeholder="Rechercher un plat ou ingrédient" :debounce="150" />
+            <label class="favorite-date-filter">
+              <span>Filtrer par jour</span>
+              <input v-model="favoriteDate" type="date" aria-label="Filtrer les favoris par jour" />
+            </label>
+          </div>
+          <div v-if="filteredFavorites.length" class="meal-list">
+            <article v-for="meal in filteredFavorites" :key="meal.id" class="meal-card">
               <button class="meal-art" :aria-label="`Voir ${meal.name}`" @click="openDetails(meal)">
                 <img :src="mealImage(meal)" :alt="`Illustration de ${meal.name}`" />
                 <span class="meal-day-badge">{{ formatLongDate(meal.date) }}</span>
@@ -147,11 +154,18 @@
               <div class="card-actions">
                 <span class="card-total">{{ formatPrice(meal.total) }}</span>
                 <div>
+                  <ion-button fill="clear" :aria-label="`Choisir une date pour ${meal.name}`" @click="openSchedule(meal)"><ion-icon slot="icon-only" :icon="calendarOutline" /></ion-button>
                   <ion-button fill="clear" aria-label="Modifier le laoka" @click="openEditMeal(meal)"><ion-icon slot="icon-only" :icon="createOutline" /></ion-button>
                   <ion-button fill="clear" color="danger" aria-label="Supprimer le laoka" @click="confirmDelete(meal)"><ion-icon slot="icon-only" :icon="trashOutline" /></ion-button>
                 </div>
               </div>
             </article>
+          </div>
+          <div v-else-if="favorites.length" class="empty-state day-empty">
+            <span class="empty-plate favorite-plate"><ion-icon :icon="searchOutline" /></span>
+            <strong>Aucun favori ne correspond.</strong>
+            <span>Essayez un autre nom, ingrédient ou jour.</span>
+            <ion-button fill="outline" @click="clearFavoriteFilters">Effacer les filtres</ion-button>
           </div>
           <div v-else class="empty-state day-empty">
             <span class="empty-plate favorite-plate"><ion-icon :icon="heartOutline" /></span>
@@ -191,6 +205,25 @@
       </ion-content>
     </ion-modal>
 
+    <ion-modal :is-open="Boolean(schedulingMeal)" @didDismiss="schedulingMeal = null">
+      <ion-header>
+        <ion-toolbar>
+          <ion-buttons slot="start"><ion-button @click="schedulingMeal = null">Annuler</ion-button></ion-buttons>
+          <ion-title>Choisir une date</ion-title>
+          <ion-buttons slot="end"><ion-button strong :disabled="!scheduledDate" @click="scheduleFavorite">Valider</ion-button></ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <div v-if="schedulingMeal" class="schedule-body">
+          <p class="eyebrow">REPROGRAMMER CE LAOKA</p>
+          <h2>{{ schedulingMeal.name }}</h2>
+          <p>Choisissez le jour précis où vous souhaitez le préparer.</p>
+          <ion-datetime v-model="scheduledDate" presentation="date" :show-default-buttons="false" />
+          <strong class="schedule-selected-date">{{ scheduledDate ? formatLongDate(scheduledDate) : 'Choisissez un jour' }}</strong>
+        </div>
+      </ion-content>
+    </ion-modal>
+
     <ion-modal :is-open="editorOpen" @didDismiss="editorOpen = false">
       <ion-header>
         <ion-toolbar>
@@ -225,12 +258,12 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonPage, IonSpinner, IonTitle,
-  IonToolbar, alertController, toastController,
+  IonButton, IonButtons, IonContent, IonDatetime, IonHeader, IonIcon, IonModal, IonPage, IonSearchbar,
+  IonSpinner, IonTitle, IonToolbar, alertController, toastController,
 } from '@ionic/vue';
 import {
   addOutline, calendarOutline, chevronBackOutline, chevronForwardOutline, copyOutline, createOutline,
-  heart, heartOutline, restaurantOutline, sparklesOutline, trashOutline,
+  heart, heartOutline, restaurantOutline, searchOutline, sparklesOutline, trashOutline,
 } from 'ionicons/icons';
 import * as store from '../database';
 import type { Laoka, LaokaInput } from '../types';
@@ -252,10 +285,14 @@ const today = localDateString(new Date());
 const weekStart = ref(mondayOf(today));
 const selectedDate = ref(today);
 const selectedMeal = ref<Laoka | null>(null);
+const schedulingMeal = ref<Laoka | null>(null);
+const scheduledDate = ref('');
 const editorOpen = ref(false);
 const copyingWeek = ref(false);
 const editingId = ref<string | undefined>();
 const form = ref<LaokaInput>(emptyMeal());
+const favoriteSearch = ref('');
+const favoriteDate = ref('');
 let nativeBackButtonListener: PluginListenerHandle | undefined;
 
 const weekDays = computed(() => Array.from({ length: 7 }, (_, index) => {
@@ -281,6 +318,15 @@ const selectedDayLabel = computed(() => new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long',
 }).format(dateAtNoon(selectedDate.value)));
 const dayMeals = computed(() => meals.value.filter((meal) => meal.date === selectedDate.value));
+const filteredFavorites = computed(() => {
+  const term = normalizeSearch(favoriteSearch.value.trim());
+  return favorites.value.filter((meal) => {
+    if (favoriteDate.value && meal.date !== favoriteDate.value) return false;
+    if (!term) return true;
+    return [meal.name, ...meal.ingredients.map((ingredient) => ingredient.name), meal.date, formatLongDate(meal.date)]
+      .some((value) => normalizeSearch(value).includes(term));
+  });
+});
 const weekTotal = computed(() => meals.value.reduce((sum, meal) => sum + meal.total, 0));
 const formTotal = computed(() => form.value.ingredients.reduce((sum, ingredient) => (
   sum + (Number.isSafeInteger(Number(ingredient.price)) && Number(ingredient.price) > 0 ? Number(ingredient.price) : 0)
@@ -312,6 +358,15 @@ function formatDayAndMonth(date: string): string {
 
 function formatPrice(amount: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(amount)} Ar`;
+}
+
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr-FR');
+}
+
+function clearFavoriteFilters(): void {
+  favoriteSearch.value = '';
+  favoriteDate.value = '';
 }
 
 function mealImage(meal: Laoka): string {
@@ -364,6 +419,25 @@ function openEditMeal(meal: Laoka): void {
 
 function openDetails(meal: Laoka): void {
   selectedMeal.value = meal;
+}
+
+function openSchedule(meal: Laoka): void {
+  schedulingMeal.value = meal;
+  scheduledDate.value = meal.date;
+}
+
+async function scheduleFavorite(): Promise<void> {
+  const meal = schedulingMeal.value;
+  if (!meal || !scheduledDate.value) return;
+  try {
+    await store.setMealDate(meal.id, scheduledDate.value);
+    schedulingMeal.value = null;
+    await loadData();
+    await notify(`${meal.name} planifié pour le ${formatLongDate(scheduledDate.value)}.`);
+  } catch (error) {
+    console.error('Échec de la programmation du laoka favori.', error);
+    await notify('Impossible de modifier la date de ce laoka.', 'danger');
+  }
 }
 
 function addIngredient(): void {

@@ -3,6 +3,9 @@
 Application Ionic + Vue pour organiser les laoka de la semaine, noter les
 ingrédients et leurs prix, puis retrouver les plats favoris. Les données sont
 stockées localement dans SQLite ; l’application reste utilisable hors ligne.
+Dans l’onglet des favoris, recherchez par nom ou ingrédient, filtrez par jour et
+reprogrammez un plat avec le calendrier. L’icône Laoka est utilisée dans
+l’en-tête et comme favicon.
 Les illustrations de plats sont embarquées dans l’application. L’option **No
 change** recopie les laoka et leurs ingrédients de la semaine précédente ; si
 la semaine est déjà remplie, l’application demande confirmation avant de la
@@ -43,6 +46,7 @@ cd laoka
 npm ci
 npm run build
 npx cap add android
+sh scripts/apply-android-icon.sh
 npx cap sync android
 cd android
 ./gradlew assembleDebug

@@ -19,8 +19,8 @@ ion-modal { --border-radius: 25px 25px 0 0; }
 
 .app-header { box-shadow: 0 4px 15px #59271c18; }
 .app-header ion-toolbar { min-height: 62px; --padding-start: 16px; --padding-end: 11px; }
-.brand-mark { display: grid; width: 39px; height: 39px; place-items: center; border: 1px solid #ffffff3d; border-radius: 13px; color: #f3cb74; background: #ffffff12; }
-.brand-mark ion-icon { font-size: 22px; }
+.brand-mark { display: grid; width: 39px; height: 39px; place-items: center; overflow: hidden; border: 1px solid #ffffff3d; border-radius: 13px; background: #ffffff12; }
+.brand-mark img { width: 34px; height: 34px; }
 .brand-copy { display: grid; gap: 1px; margin-left: 9px; line-height: 1; }
 .brand-copy strong { font-size: 20px; letter-spacing: -.07em; }
 .brand-copy strong span { color: #f3cb74; }
@@ -75,6 +75,10 @@ ion-modal { --border-radius: 25px 25px 0 0; }
 .copy-week-control ion-button ion-icon { font-size: 13px; }
 
 .day-section, .favorites-section { margin-top: 24px; }
+.favorite-filters { display: grid; gap: 7px; margin-bottom: 12px; }
+.favorite-filters ion-searchbar { --background: #fffdf9; --border-radius: 13px; --box-shadow: none; --color: #30261f; --icon-color: #9a8171; --placeholder-color: #938779; min-height: 43px; padding: 0; }
+.favorite-date-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 1px solid #eee5d9; border-radius: 12px; color: #766c60; background: #fffdf9; font-size: 10px; font-weight: 700; }
+.favorite-date-filter input { min-width: 0; padding: 6px 8px; border: 1px solid #eee5d9; border-radius: 8px; color: #493521; background: #fff; font: inherit; }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .section-title .eyebrow { margin-bottom: 3px; font-size: 8px; }
 .section-title h2 { margin: 0; color: #33281f; font-size: 20px; letter-spacing: -.04em; text-transform: capitalize; }
@@ -133,6 +137,13 @@ ion-modal { --border-radius: 25px 25px 0 0; }
 .detail-total span, .form-total span { font-size: 12px; font-weight: 700; }
 .detail-total strong, .form-total strong { color: #91372b; font-size: 17px; }
 .detail-body > ion-button { margin-top: 6px; --border-radius: 13px; font-size: 12px; }
+
+.schedule-body { display: grid; justify-items: center; gap: 8px; max-width: 440px; margin: 0 auto; padding: 22px 18px 30px; text-align: center; }
+.schedule-body .eyebrow { margin: 0; }
+.schedule-body h2 { margin: 0; color: #33281f; font-size: 20px; letter-spacing: -.04em; }
+.schedule-body > p:not(.eyebrow) { margin: 0; color: #81776a; font-size: 12px; line-height: 1.5; }
+.schedule-body ion-datetime { width: min(100%, 350px); --background: #fffdf9; --background-rgb: 255, 253, 249; --title-color: #33281f; --wheel-highlight-background: #f8edda; border: 1px solid #eee5d9; border-radius: 17px; }
+.schedule-selected-date { color: #91372b; font-size: 12px; text-transform: capitalize; }
 
 .editor-form { display: grid; gap: 14px; max-width: 580px; margin: 0 auto; padding: 15px 18px 30px; }
 .editor-intro { display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid #efdfc2; border-radius: 15px; background: #fff7e7; }
