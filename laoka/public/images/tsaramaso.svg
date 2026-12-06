@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f8dfb0"/><stop offset="1" stop-color="#d89651"/></linearGradient>
+    <linearGradient id="bowl" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d5bd"/></linearGradient>
+    <radialGradient id="stew"><stop stop-color="#c86631"/><stop offset="1" stop-color="#853a20"/></radialGradient>
+    <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="13" stdDeviation="13" flood-color="#613117" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="640" height="420" rx="32" fill="url(#bg)"/>
+  <circle cx="542" cy="82" r="52" fill="#fff5df" opacity=".3"/>
+  <path d="M92 318c48 46 107 69 228 69s183-23 228-69" fill="none" stroke="#fff3db" stroke-width="4" opacity=".45"/>
+  <g filter="url(#shadow)">
+    <ellipse cx="320" cy="240" rx="196" ry="115" fill="#a94129"/>
+    <path d="M124 226c16 91 81 151 196 151s180-60 196-151z" fill="url(#bowl)"/>
+    <ellipse cx="320" cy="226" rx="196" ry="91" fill="#f3e5cd"/>
+    <ellipse cx="320" cy="219" rx="165" ry="68" fill="url(#stew)"/>
+    <g fill="#e9c27b" stroke="#9e542d" stroke-width="3">
+      <ellipse cx="226" cy="208" rx="17" ry="10" transform="rotate(-20 226 208)"/>
+      <ellipse cx="280" cy="190" rx="16" ry="10" transform="rotate(18 280 190)"/>
+      <ellipse cx="345" cy="214" rx="18" ry="11" transform="rotate(-10 345 214)"/>
+      <ellipse cx="401" cy="197" rx="16" ry="10" transform="rotate(25 401 197)"/>
+      <ellipse cx="252" cy="245" rx="16" ry="10" transform="rotate(24 252 245)"/>
+      <ellipse cx="365" cy="250" rx="17" ry="10" transform="rotate(-22 365 250)"/>
+      <ellipse cx="427" cy="231" rx="13" ry="9"/>
+    </g>
+    <path d="M293 181c18-14 40-12 53 0m-94 72c16-15 33-15 48-6m100-63c9-13 22-18 37-14" fill="none" stroke="#548347" stroke-width="8" stroke-linecap="round"/>
+    <path d="M306 278c10-9 21-9 32 0m-5-72c8-8 17-9 26-4" fill="none" stroke="#f4d781" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g fill="#fff7e9" opacity=".75"><circle cx="145" cy="103" r="5"/><circle cx="490" cy="135" r="4"/><circle cx="184" cy="151" r="3"/></g>
+</svg>

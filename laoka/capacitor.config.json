@@ -1,0 +1,8 @@
+{
+  "appId": "mg.itu.laoka",
+  "appName": "Laoka",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
