@@ -19,6 +19,7 @@ export interface StudyTask {
   photoAttached?: boolean;
   audioAttached?: boolean;
   audioDurationSeconds?: number;
+  completedAt?: string;
 }
 
 export interface AppData {

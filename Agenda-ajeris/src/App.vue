@@ -76,6 +76,7 @@
           <div class="agenda-filter" role="tablist" aria-label="Filtrer l'agenda">
             <button :class="{ active: dateFilter === 'today' }" type="button" @click="dateFilter = 'today'">Cette journée</button>
             <button :class="{ active: dateFilter === 'overdue' }" type="button" @click="dateFilter = 'overdue'">En retard <span v-if="overdueTasks.length">{{ overdueTasks.length }}</span></button>
+            <button :class="{ active: dateFilter === 'completed' }" type="button" @click="dateFilter = 'completed'">Terminées <span v-if="completedTasksForSelectedDate.length">{{ completedTasksForSelectedDate.length }}</span></button>
           </div>
 
           <div v-if="visibleAgendaTasks.length" class="agenda-list">
@@ -83,8 +84,8 @@
               <button class="task-check" type="button" :aria-label="task.status === 'done' ? 'Marquer à faire' : 'Marquer comme fini'" @click="toggleTaskStatus(task)">
                 <ion-icon :icon="task.status === 'done' ? checkmarkCircle : ellipseOutline" />
               </button>
-              <div class="agenda-time">{{ formatTime(task.deadline) }}</div>
-              <button class="agenda-task" type="button" @click="openTaskEditor(task)">
+              <div class="agenda-time">{{ formatTime(dateFilter === 'completed' && task.completedAt ? task.completedAt : task.deadline) }}</div>
+              <button class="agenda-task" type="button" @click="openTaskDetails(task)">
                 <strong>{{ task.title }}</strong>
                 <span>{{ task.kind === 'personal' ? 'Vie personnelle' : subjectName(task.subjectId) }} <i>·</i> {{ taskKindLabel(task.kind) }}</span>
                 <span v-if="task.photoAttached || task.audioAttached" class="task-attachment-mark" aria-label="Cette tâche contient des pièces jointes">
@@ -97,15 +98,15 @@
           </div>
           <div v-else class="empty-card">
             <span class="empty-icon"><ion-icon :icon="checkmarkDoneOutline" /></span>
-            <strong>{{ dateFilter === 'overdue' ? 'Aucun retard, bravo !' : 'Une journée pour respirer.' }}</strong>
-            <span>{{ dateFilter === 'overdue' ? 'Tu es à jour dans tes échéances.' : 'Aucune tâche prévue. Profite de ce temps ou ajoute une tâche.' }}</span>
-            <button class="button button-soft" type="button" @click="openTaskEditor()">Ajouter une tâche</button>
+            <strong>{{ dateFilter === 'overdue' ? 'Aucun retard, bravo !' : dateFilter === 'completed' ? 'Rien de terminé ce jour-là.' : 'Une journée pour respirer.' }}</strong>
+            <span>{{ dateFilter === 'overdue' ? 'Tu es à jour dans tes échéances.' : dateFilter === 'completed' ? 'Les tâches terminées à cette date apparaîtront ici.' : 'Aucune tâche prévue. Profite de ce temps ou ajoute une tâche.' }}</span>
+            <button v-if="dateFilter !== 'completed'" class="button button-soft" type="button" @click="openTaskEditor()">Ajouter une tâche</button>
           </div>
         </section>
 
         <section v-if="upcomingTasks.length" class="upcoming-section">
           <div class="section-heading compact-heading"><div><p class="eyebrow">À ANTICIPER</p><h2>Prochaines échéances</h2></div></div>
-          <button v-for="task in upcomingTasks.slice(0, 3)" :key="task.id" class="upcoming-row" type="button" @click="selectedDate = task.deadline.slice(0, 10); dateFilter = 'today'">
+          <button v-for="task in upcomingTasks.slice(0, 3)" :key="task.id" class="upcoming-row" type="button" @click="openTaskDetails(task)">
             <span class="upcoming-date"><strong>{{ new Date(task.deadline).getDate() }}</strong><small>{{ new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(task.deadline)) }}</small></span>
             <span class="upcoming-copy"><strong>{{ task.title }}</strong><small>{{ subjectName(task.subjectId) }}</small></span>
             <ion-icon :icon="chevronForwardOutline" />
@@ -168,7 +169,7 @@
         <div v-if="filteredSubjectTasks.length" class="subject-task-list">
           <article v-for="task in filteredSubjectTasks" :key="task.id" class="subject-task-card" :class="{ completed: task.status === 'done' }">
             <button class="task-check" type="button" :aria-label="task.status === 'done' ? 'Marquer à faire' : 'Marquer comme fini'" @click="toggleTaskStatus(task)"><ion-icon :icon="task.status === 'done' ? checkmarkCircle : ellipseOutline" /></button>
-            <button class="subject-task-main" type="button" @click="openTaskEditor(task)">
+            <button class="subject-task-main" type="button" @click="openTaskDetails(task)">
               <span class="task-type-label"><ion-icon :icon="task.kind === 'lesson' ? bookOutline : documentTextOutline" /> {{ task.kind === 'lesson' ? 'LEÇON' : 'DEVOIR' }}</span>
               <strong>{{ task.title }}</strong>
               <span class="task-deadline" :class="{ 'deadline-overdue': isOverdue(task) }"><ion-icon :icon="timeOutline" /> {{ deadlineLabel(task.deadline) }}</span>
@@ -194,7 +195,7 @@
           <p class="eyebrow">DÉJÀ ACCOMPLI</p>
           <article v-for="task in doneSubjectTasks" :key="task.id" class="completed-row">
             <button class="task-check checked" type="button" aria-label="Remettre à faire" @click="toggleTaskStatus(task)"><ion-icon :icon="checkmarkCircle" /></button>
-            <button type="button" @click="openTaskEditor(task)"><span>{{ task.kind === 'lesson' ? 'Leçon' : 'Devoir' }}</span><strong>{{ task.title }}</strong></button>
+            <button type="button" @click="openTaskDetails(task)"><span>{{ task.kind === 'lesson' ? 'Leçon' : 'Devoir' }}</span><strong>{{ task.title }}</strong></button>
             <button class="delete-done" type="button" aria-label="Supprimer la tâche" @click="deleteTask(task)"><ion-icon :icon="trashOutline" /></button>
           </article>
         </section>
@@ -246,24 +247,33 @@
               <ion-icon :icon="attachOutline" />
             </div>
             <div class="media-card">
-              <div v-if="photoPreviewUrl" class="photo-preview"><img :src="photoPreviewUrl" alt="Photo jointe à la tâche" /></div>
+              <div v-if="photoAttachments.length" class="photo-attachment-grid">
+                <div v-for="(photo, index) in photoAttachments" :key="photo.id" class="photo-attachment">
+                  <img :src="photo.previewUrl" :alt="`Photo ${index + 1} jointe à la tâche`" />
+                  <button type="button" :aria-label="`Retirer la photo ${index + 1}`" @click="removeTaskPhoto(photo.id)"><ion-icon :icon="closeOutline" /></button>
+                </div>
+              </div>
               <div v-else class="media-empty"><ion-icon :icon="imageOutline" /><span>Aucune photo ajoutée</span></div>
               <div class="media-actions">
                 <button type="button" :disabled="mediaLoading" @click="takeTaskPhoto"><ion-icon :icon="cameraOutline" /> Prendre une photo</button>
                 <button type="button" :disabled="mediaLoading" @click="chooseTaskPhoto"><ion-icon :icon="imagesOutline" /> Galerie</button>
-                <button v-if="photoAttachment" type="button" class="media-remove" @click="removeTaskPhoto">Retirer</button>
+                <span v-if="photoAttachments.length" class="media-count">{{ photoAttachments.length }} photo{{ photoAttachments.length > 1 ? 's' : '' }}</span>
               </div>
             </div>
             <input ref="photoCaptureInput" class="file-input-hidden" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" @change="handlePhotoFile" />
-            <input ref="photoGalleryInput" class="file-input-hidden" type="file" accept="image/*" aria-hidden="true" tabindex="-1" @change="handlePhotoFile" />
+            <input ref="photoGalleryInput" class="file-input-hidden" type="file" accept="image/*" multiple aria-hidden="true" tabindex="-1" @change="handlePhotoFile" />
             <div class="media-card">
-              <audio v-if="audioPreviewUrl" class="audio-player" :src="audioPreviewUrl" controls aria-label="Écouter la note audio" />
+              <div v-if="audioAttachments.length" class="audio-attachment-list">
+                <div v-for="(audio, index) in audioAttachments" :key="audio.id" class="audio-attachment">
+                  <div class="audio-attachment-heading"><strong>Note audio {{ index + 1 }}</strong><button type="button" :aria-label="`Retirer la note audio ${index + 1}`" @click="removeTaskAudio(audio.id)"><ion-icon :icon="closeOutline" /></button></div>
+                  <audio class="audio-player" :src="audio.previewUrl" controls :aria-label="`Écouter la note audio ${index + 1}`" />
+                </div>
+              </div>
               <div v-else class="media-empty"><ion-icon :icon="micOutline" /><span>Aucune note audio</span></div>
               <div class="media-actions">
-                <button v-if="!isRecording" type="button" :disabled="mediaLoading" @click="startAudioRecording"><ion-icon :icon="micOutline" /> Enregistrer</button>
+                <button v-if="!isRecording" type="button" :disabled="mediaLoading" @click="startAudioRecording"><ion-icon :icon="micOutline" /> Ajouter une note audio</button>
                 <button v-else type="button" class="recording-action" @click="stopAudioRecording"><ion-icon :icon="stopCircleOutline" /> Arrêter · {{ recordingDurationLabel }}</button>
-                <span v-if="audioAttachment && !isRecording" class="audio-duration">Note enregistrée · {{ audioDurationLabel }}</span>
-                <button v-if="audioAttachment" type="button" class="media-remove" @click="removeTaskAudio">Retirer</button>
+                <span v-if="audioAttachments.length" class="media-count">{{ audioAttachments.length }} note{{ audioAttachments.length > 1 ? 's' : '' }}</span>
               </div>
             </div>
             <p v-if="mediaLoading" class="media-status" role="status">Chargement des pièces jointes…</p>
@@ -273,6 +283,48 @@
           <button class="button button-primary form-submit" type="submit" :disabled="mediaLoading || isRecording"><ion-icon :icon="checkmarkOutline" /> {{ editingTaskId ? 'Enregistrer la tâche' : 'Ajouter à mon agenda' }}</button>
           <button v-if="editingTaskId" class="button button-danger-text" type="button" @click="deleteEditingTask">Supprimer cette tâche</button>
         </form>
+      </section>
+    </div>
+
+    <div v-if="showTaskDetails && detailsTask" class="modal-backdrop" @click.self="closeTaskDetails">
+      <section class="sheet task-details-sheet" role="dialog" aria-modal="true" aria-labelledby="task-details-title">
+        <div class="sheet-handle" />
+        <div class="sheet-header">
+          <div>
+            <p class="eyebrow">{{ taskKindLabel(detailsTask.kind) }} · {{ detailsTask.status === 'done' ? 'TERMINÉE' : 'À FAIRE' }}</p>
+            <h2 id="task-details-title">{{ detailsTask.title }}</h2>
+          </div>
+          <button class="icon-button close-button" type="button" aria-label="Fermer les détails" @click="closeTaskDetails"><ion-icon :icon="closeOutline" /></button>
+        </div>
+        <dl class="task-detail-grid">
+          <div><dt>Matière</dt><dd>{{ subjectName(detailsTask.subjectId) }}</dd></div>
+          <div><dt>Échéance</dt><dd>{{ deadlineLabel(detailsTask.deadline) }}</dd></div>
+          <div><dt>Durée de focus</dt><dd>{{ detailsTask.durationMinutes }} min</dd></div>
+          <div v-if="detailsTask.completedAt"><dt>Terminée le</dt><dd>{{ fullDateTimeLabel(detailsTask.completedAt) }}</dd></div>
+        </dl>
+        <section class="task-detail-media">
+          <div class="detail-section-heading"><h3>Photos</h3><span>{{ detailPhotos.length }}</span></div>
+          <p v-if="detailsLoading" class="media-status">Chargement des pièces jointes…</p>
+          <p v-else-if="!detailPhotos.length" class="detail-empty-media">Aucune photo jointe.</p>
+          <div v-else class="detail-photo-grid">
+            <article v-for="(photo, index) in detailPhotos" :key="photo.id" class="detail-photo">
+              <img :src="photo.previewUrl" :alt="`Photo ${index + 1} de ${detailsTask.title}`" />
+              <button class="button button-soft detail-download-button" type="button" @click="downloadTaskPhoto(photo, index)">
+                <ion-icon :icon="downloadOutline" /> Enregistrer
+              </button>
+            </article>
+          </div>
+        </section>
+        <section class="task-detail-media">
+          <div class="detail-section-heading"><h3>Notes audio</h3><span>{{ detailAudios.length }}</span></div>
+          <p v-if="detailsLoading" class="media-status">Chargement des pièces jointes…</p>
+          <p v-else-if="!detailAudios.length" class="detail-empty-media">Aucune note audio jointe.</p>
+          <div v-else class="detail-audio-list">
+            <audio v-for="(audio, index) in detailAudios" :key="audio.id" class="audio-player" :src="audio.previewUrl" controls :aria-label="`Écouter la note audio ${index + 1}`" />
+          </div>
+        </section>
+        <p v-if="detailsError" class="media-error" role="alert">{{ detailsError }}</p>
+        <button class="button button-primary form-submit" type="button" @click="editTaskFromDetails"><ion-icon :icon="createOutline" /> Modifier la tâche</button>
       </section>
     </div>
 
@@ -328,24 +380,26 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { App as CapacitorApp } from '@capacitor/app';
 import { Camera } from '@capacitor/camera';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { VoiceRecorder } from 'capacitor-voice-recorder';
 import { IonIcon } from '@ionic/vue';
 import {
   addOutline, alertCircleOutline, arrowBackOutline, arrowForwardOutline, book, bookOutline,
   attachOutline, cameraOutline, calendar, calendarClearOutline, calendarOutline, checkmarkCircle, checkmarkDoneOutline,
-  checkmarkOutline, chevronBackOutline, chevronForwardOutline, closeOutline, codeSlashOutline,
+  checkmarkOutline, chevronBackOutline, chevronForwardOutline, closeOutline, codeSlashOutline, downloadOutline,
   createOutline, documentTextOutline, ellipseOutline, ellipsisHorizontalOutline, flaskOutline,
   calculatorOutline, imageOutline, imagesOutline, languageOutline, libraryOutline, listOutline, micOutline,
   notifications, notificationsOutline, pauseOutline, playOutline, schoolOutline, sparklesOutline,
   stopCircleOutline, timeOutline, timerOutline, trashOutline, personOutline,
 } from 'ionicons/icons';
-import { deleteTaskMedia, getTaskMedia, saveTaskMedia } from './mediaStore';
+import { deleteTaskMedia, getTaskMedia, saveTaskAttachments, type TaskMediaAttachment } from './mediaStore';
 import type { AppData, StudyTask, Subject, SubjectInput, TaskInput, TaskKind } from './types';
 
 type View = 'agenda' | 'subjects' | 'subject';
-type AgendaFilter = 'today' | 'overdue';
+type AgendaFilter = 'today' | 'overdue' | 'completed';
 interface TimerState { taskId: string; remainingSeconds: number; endsAt: number | null; running: boolean; started: boolean; }
+interface MediaAttachmentView extends TaskMediaAttachment { previewUrl: string; }
 
 const storageKey = 'agenda-ajeris-data-v1';
 const timerStorageKey = 'agenda-ajeris-timer-v1';
@@ -360,21 +414,25 @@ const dateFilter = ref<AgendaFilter>('today');
 const taskFilter = ref<'all' | TaskKind>('all');
 const showSubjectEditor = ref(false);
 const showTaskEditor = ref(false);
+const showTaskDetails = ref(false);
 const showTimer = ref(false);
 const showFocusPicker = ref(false);
 const editingSubjectId = ref('');
 const editingTaskId = ref('');
+const detailsTaskId = ref('');
 const errorMessage = ref('');
 const toastMessage = ref('');
 const mediaError = ref('');
-const photoAttachment = ref<Blob | null>(null);
-const audioAttachment = ref<Blob | null>(null);
-const photoPreviewUrl = ref('');
-const audioPreviewUrl = ref('');
+const photoAttachments = ref<MediaAttachmentView[]>([]);
+const audioAttachments = ref<MediaAttachmentView[]>([]);
 const mediaLoading = ref(false);
+const mediaLoadFailed = ref(false);
+const detailsLoading = ref(false);
+const detailsError = ref('');
+const detailPhotos = ref<MediaAttachmentView[]>([]);
+const detailAudios = ref<MediaAttachmentView[]>([]);
 const isRecording = ref(false);
 const recordingSeconds = ref(0);
-const audioDurationSeconds = ref(0);
 const photoCaptureInput = ref<HTMLInputElement | null>(null);
 const photoGalleryInput = ref<HTMLInputElement | null>(null);
 const timerMinutes = ref(25);
@@ -385,6 +443,8 @@ let reminderTick: ReturnType<typeof setInterval> | undefined;
 let recordingTick: ReturnType<typeof setInterval> | undefined;
 let nativeBackButtonListener: PluginListenerHandle | undefined;
 let mediaLoadVersion = 0;
+let detailsLoadVersion = 0;
+let mediaTaskId = '';
 
 interface IonBackButtonEvent extends CustomEvent {
   detail: {
@@ -403,9 +463,13 @@ const remainingCount = computed(() => data.tasks.filter((task) => task.status ==
 const todayTasks = computed(() => data.tasks.filter((task) => task.status === 'todo' && localDateString(new Date(task.deadline)) === today));
 const overdueTasks = computed(() => data.tasks.filter(isOverdue).sort((a, b) => a.deadline.localeCompare(b.deadline)));
 const upcomingTasks = computed(() => data.tasks.filter((task) => task.status === 'todo' && task.deadline > new Date().toISOString()).sort((a, b) => a.deadline.localeCompare(b.deadline)));
+const completedTasksForSelectedDate = computed(() => data.tasks
+  .filter((task) => task.status === 'done' && task.completedAt && localDateString(new Date(task.completedAt)) === selectedDate.value)
+  .sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? '')));
 const dueSoonCount = computed(() => overdueTasks.value.length + todayTasks.value.length);
 const visibleAgendaTasks = computed(() => {
   if (dateFilter.value === 'overdue') return overdueTasks.value;
+  if (dateFilter.value === 'completed') return completedTasksForSelectedDate.value;
   return data.tasks
     .filter((task) => localDateString(new Date(task.deadline)) === selectedDate.value)
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
@@ -424,12 +488,12 @@ const focusTasks = computed(() => data.tasks
   .filter((task) => task.status === 'todo')
   .sort((a, b) => a.deadline.localeCompare(b.deadline)));
 const timerTask = computed(() => timerState.value ? data.tasks.find((task) => task.id === timerState.value?.taskId) ?? null : null);
+const detailsTask = computed(() => data.tasks.find((task) => task.id === detailsTaskId.value) ?? null);
 const timerDisplay = computed(() => {
   const seconds = timerState.value?.remainingSeconds ?? timerMinutes.value * 60;
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 });
 const recordingDurationLabel = computed(() => formatDuration(recordingSeconds.value));
-const audioDurationLabel = computed(() => formatDuration(audioDurationSeconds.value));
 const selectedDateLabel = computed(() => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${selectedDate.value}T12:00:00`)));
 const todayWeekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(new Date(`${today}T12:00:00`));
 const todayNumber = new Intl.DateTimeFormat('fr-FR', { day: '2-digit' }).format(new Date(`${today}T12:00:00`));
@@ -530,25 +594,32 @@ function formatDuration(totalSeconds: number): string {
   return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
-function setPhotoAttachment(blob: Blob | null): void {
-  if (photoPreviewUrl.value) URL.revokeObjectURL(photoPreviewUrl.value);
-  photoAttachment.value = blob;
-  photoPreviewUrl.value = blob ? URL.createObjectURL(blob) : '';
-}
-
-function setAudioAttachment(blob: Blob | null): void {
-  if (audioPreviewUrl.value) URL.revokeObjectURL(audioPreviewUrl.value);
-  audioAttachment.value = blob;
-  audioPreviewUrl.value = blob ? URL.createObjectURL(blob) : '';
-  if (!blob) audioDurationSeconds.value = 0;
-}
-
 function clearTaskAttachments(): void {
   mediaLoadVersion += 1;
-  setPhotoAttachment(null);
-  setAudioAttachment(null);
+  for (const attachment of [...photoAttachments.value, ...audioAttachments.value]) {
+    URL.revokeObjectURL(attachment.previewUrl);
+  }
+  photoAttachments.value = [];
+  audioAttachments.value = [];
   mediaLoading.value = false;
+  mediaLoadFailed.value = false;
   mediaError.value = '';
+}
+
+function viewAttachment(attachment: TaskMediaAttachment): MediaAttachmentView {
+  return { ...attachment, previewUrl: URL.createObjectURL(attachment.blob) };
+}
+
+function addTaskAttachment(kind: 'photo' | 'audio', blob: Blob, durationSeconds?: number): void {
+  if (!mediaTaskId) throw new Error('La tâche doit être enregistrée avant d’ajouter une pièce jointe.');
+  const attachment: MediaAttachmentView = {
+    id: `${mediaTaskId}:${kind}:${newId()}`,
+    blob,
+    durationSeconds,
+    previewUrl: URL.createObjectURL(blob),
+  };
+  if (kind === 'photo') photoAttachments.value.push(attachment);
+  else audioAttachments.value.push(attachment);
 }
 
 function reportMediaError(action: string, error: unknown): void {
@@ -557,14 +628,14 @@ function reportMediaError(action: string, error: unknown): void {
   mediaError.value = `${action}${reason}`;
 }
 
-async function setCameraPhoto(media: { uri?: string; webPath?: string }): Promise<void> {
+async function cameraPhotoBlob(media: { uri?: string; webPath?: string }): Promise<Blob> {
   const source = media.webPath ?? (media.uri ? Capacitor.convertFileSrc(media.uri) : '');
   if (!source) throw new Error('La photo choisie ne peut pas être ouverte.');
   const response = await fetch(source);
   if (!response.ok) throw new Error('Impossible de lire la photo choisie.');
   const blob = await response.blob();
   if (!blob.type.startsWith('image/')) throw new Error('Le fichier sélectionné n’est pas une image.');
-  setPhotoAttachment(blob);
+  return blob;
 }
 
 async function takeTaskPhoto(): Promise<void> {
@@ -575,7 +646,7 @@ async function takeTaskPhoto(): Promise<void> {
   }
   try {
     const photo = await Camera.takePhoto({ quality: 75, targetWidth: 1600, targetHeight: 1600 });
-    await setCameraPhoto(photo);
+    addTaskAttachment('photo', await cameraPhotoBlob(photo));
   } catch (error) {
     reportMediaError('Impossible de prendre la photo.', error);
   }
@@ -588,9 +659,9 @@ async function chooseTaskPhoto(): Promise<void> {
     return;
   }
   try {
-    const selection = await Camera.chooseFromGallery({ allowMultipleSelection: false });
-    const photo = selection.results[0];
-    if (photo) await setCameraPhoto(photo);
+    const selection = await Camera.chooseFromGallery({ allowMultipleSelection: true });
+    const photos = await Promise.all(selection.results.map(cameraPhotoBlob));
+    for (const photo of photos) addTaskAttachment('photo', photo);
   } catch (error) {
     reportMediaError('Impossible de choisir la photo.', error);
   }
@@ -599,19 +670,21 @@ async function chooseTaskPhoto(): Promise<void> {
 function handlePhotoFile(event: Event): void {
   const input = event.target;
   if (!(input instanceof HTMLInputElement)) return;
-  const file = input.files?.[0];
+  const files = Array.from(input.files ?? []);
   input.value = '';
-  if (!file) return;
-  if (!file.type.startsWith('image/')) {
+  if (!files.length) return;
+  if (files.some((file) => !file.type.startsWith('image/'))) {
     mediaError.value = 'Le fichier sélectionné n’est pas une image.';
     return;
   }
   mediaError.value = '';
-  setPhotoAttachment(file);
+  for (const file of files) addTaskAttachment('photo', file);
 }
 
-function removeTaskPhoto(): void {
-  setPhotoAttachment(null);
+function removeTaskPhoto(id: string): void {
+  const attachment = photoAttachments.value.find((item) => item.id === id);
+  if (attachment) URL.revokeObjectURL(attachment.previewUrl);
+  photoAttachments.value = photoAttachments.value.filter((item) => item.id !== id);
   mediaError.value = '';
 }
 
@@ -640,8 +713,11 @@ async function stopAudioRecording(): Promise<void> {
     if (!base64) throw new Error('Aucun fichier audio n’a été créé.');
     const binary = atob(base64);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-    setAudioAttachment(new Blob([bytes], { type: recording.value.mimeType || 'audio/webm' }));
-    audioDurationSeconds.value = Math.max(1, Math.round(recording.value.msDuration / 1000));
+    addTaskAttachment(
+      'audio',
+      new Blob([bytes], { type: recording.value.mimeType || 'audio/webm' }),
+      Math.max(1, Math.round(recording.value.msDuration / 1000)),
+    );
     isRecording.value = false;
     if (recordingTick) clearInterval(recordingTick);
     recordingTick = undefined;
@@ -650,12 +726,15 @@ async function stopAudioRecording(): Promise<void> {
   }
 }
 
-function removeTaskAudio(): void {
-  setAudioAttachment(null);
+function removeTaskAudio(id: string): void {
+  const attachment = audioAttachments.value.find((item) => item.id === id);
+  if (attachment) URL.revokeObjectURL(attachment.previewUrl);
+  audioAttachments.value = audioAttachments.value.filter((item) => item.id !== id);
   mediaError.value = '';
 }
 
 async function loadTaskAttachments(task: StudyTask): Promise<void> {
+  if (!task.photoAttached && !task.audioAttached) return;
   const loadVersion = ++mediaLoadVersion;
   mediaLoading.value = true;
   mediaError.value = '';
@@ -665,13 +744,131 @@ async function loadTaskAttachments(task: StudyTask): Promise<void> {
       getTaskMedia(task.id, 'audio'),
     ]);
     if (loadVersion !== mediaLoadVersion || !showTaskEditor.value || editingTaskId.value !== task.id) return;
-    setPhotoAttachment(photo);
-    setAudioAttachment(audio);
-    audioDurationSeconds.value = audio ? task.audioDurationSeconds ?? 0 : 0;
+    photoAttachments.value = photo.map(viewAttachment);
+    audioAttachments.value = audio.map(viewAttachment);
   } catch (error) {
-    if (loadVersion === mediaLoadVersion) reportMediaError('Impossible de charger les pièces jointes.', error);
+    if (loadVersion === mediaLoadVersion) {
+      mediaLoadFailed.value = true;
+      reportMediaError('Impossible de charger les pièces jointes.', error);
+    }
   } finally {
     if (loadVersion === mediaLoadVersion) mediaLoading.value = false;
+  }
+}
+
+function clearTaskDetailsMedia(): void {
+  detailsLoadVersion += 1;
+  for (const attachment of [...detailPhotos.value, ...detailAudios.value]) {
+    URL.revokeObjectURL(attachment.previewUrl);
+  }
+  detailPhotos.value = [];
+  detailAudios.value = [];
+  detailsLoading.value = false;
+  detailsError.value = '';
+}
+
+async function loadTaskDetailsMedia(task: StudyTask): Promise<void> {
+  if (!task.photoAttached && !task.audioAttached) return;
+  const loadVersion = ++detailsLoadVersion;
+  detailsLoading.value = true;
+  try {
+    const [photos, audios] = await Promise.all([
+      getTaskMedia(task.id, 'photo'),
+      getTaskMedia(task.id, 'audio'),
+    ]);
+    if (loadVersion !== detailsLoadVersion || !showTaskDetails.value || detailsTaskId.value !== task.id) return;
+    detailPhotos.value = photos.map(viewAttachment);
+    detailAudios.value = audios.map(viewAttachment);
+  } catch (error) {
+    if (loadVersion === detailsLoadVersion) {
+      console.error('Impossible de charger les médias des détails.', error);
+      detailsError.value = `Impossible de charger les pièces jointes : ${error instanceof Error ? error.message : 'erreur de stockage.'}`;
+    }
+  } finally {
+    if (loadVersion === detailsLoadVersion) detailsLoading.value = false;
+  }
+}
+
+function openTaskDetails(task: StudyTask): void {
+  clearTaskDetailsMedia();
+  detailsTaskId.value = task.id;
+  showTaskDetails.value = true;
+  void loadTaskDetailsMedia(task);
+}
+
+function closeTaskDetails(): void {
+  clearTaskDetailsMedia();
+  showTaskDetails.value = false;
+  detailsTaskId.value = '';
+}
+
+function editTaskFromDetails(): void {
+  const task = detailsTask.value;
+  if (!task) return;
+  closeTaskDetails();
+  openTaskEditor(task);
+}
+
+function fullDateTimeLabel(value: string): string {
+  return new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(value));
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        reject(new Error('Le fichier image n’a pas pu être converti.'));
+        return;
+      }
+      const separator = reader.result.indexOf(',');
+      if (separator < 0) {
+        reject(new Error('Le format de l’image est invalide.'));
+        return;
+      }
+      resolve(reader.result.slice(separator + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Impossible de lire le fichier image.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function downloadTaskPhoto(photo: MediaAttachmentView, index: number): Promise<void> {
+  const task = detailsTask.value;
+  if (!task) return;
+  detailsError.value = '';
+  const extension = photo.blob.type.split('/')[1]?.replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
+  const safeTitle = task.title.normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'tache';
+  const filename = `${safeTitle}-photo-${index + 1}.${extension}`;
+  try {
+    if (Capacitor.isNativePlatform()) {
+      await Filesystem.writeFile({
+        path: `Ajeris/${filename}`,
+        data: await blobToBase64(photo.blob),
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      announce('Image enregistrée dans Documents/Ajeris sur ton appareil.');
+      return;
+    }
+    const url = URL.createObjectURL(photo.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    announce('Téléchargement de l’image lancé.');
+  } catch (error) {
+    console.error('Impossible d’enregistrer la photo.', error);
+    detailsError.value = `Impossible d’enregistrer la photo : ${error instanceof Error ? error.message : 'erreur de stockage.'}`;
   }
 }
 
@@ -763,6 +960,7 @@ async function deleteActiveSubject(): Promise<void> {
 function openTaskEditor(task?: StudyTask): void {
   clearTaskAttachments();
   editingTaskId.value = task?.id ?? '';
+  mediaTaskId = task?.id ?? newId();
   taskForm.subjectId = task?.subjectId ?? activeSubject.value?.id ?? data.subjects[0]?.id ?? '';
   taskForm.title = task?.title ?? '';
   taskForm.kind = task?.kind ?? (data.subjects.length ? 'assignment' : 'personal');
@@ -781,6 +979,7 @@ function closeTaskEditor(): void {
   clearTaskAttachments();
   showTaskEditor.value = false;
   editingTaskId.value = '';
+  mediaTaskId = '';
 }
 
 function setTaskKind(kind: TaskKind): void {
@@ -804,13 +1003,21 @@ async function saveTask(): Promise<void> {
     announce('Vérifie le titre, la matière, la date et la durée.');
     return;
   }
-  const taskId = editingTaskId.value || newId();
+  const taskId = editingTaskId.value || mediaTaskId || newId();
   const existingTask = editingTaskId.value
     ? data.tasks.find((item) => item.id === editingTaskId.value)
     : undefined;
-  if (photoAttachment.value || audioAttachment.value || existingTask?.photoAttached || existingTask?.audioAttached) {
+  if (mediaLoadFailed.value && (existingTask?.photoAttached || existingTask?.audioAttached)) {
+    announce('Les pièces jointes n’ont pas pu être chargées. Ferme puis rouvre la tâche avant de la modifier.');
+    return;
+  }
+  if (photoAttachments.value.length || audioAttachments.value.length || existingTask?.photoAttached || existingTask?.audioAttached) {
     try {
-      await saveTaskMedia(taskId, photoAttachment.value, audioAttachment.value);
+      await saveTaskAttachments(
+        taskId,
+        photoAttachments.value.map(({ id, blob, durationSeconds }) => ({ id, blob, durationSeconds })),
+        audioAttachments.value.map(({ id, blob, durationSeconds }) => ({ id, blob, durationSeconds })),
+      );
     } catch (error) {
       reportMediaError('Impossible d’enregistrer les pièces jointes.', error);
       return;
@@ -821,9 +1028,12 @@ async function saveTask(): Promise<void> {
     id: taskId,
     title,
     deadline: deadlineDate.toISOString(),
-    photoAttached: Boolean(photoAttachment.value),
-    audioAttached: Boolean(audioAttachment.value),
-    audioDurationSeconds: audioAttachment.value ? audioDurationSeconds.value : undefined,
+    photoAttached: photoAttachments.value.length > 0,
+    audioAttached: audioAttachments.value.length > 0,
+    audioDurationSeconds: audioAttachments.value.reduce((total, audio) => total + (audio.durationSeconds ?? 0), 0) || undefined,
+    completedAt: taskForm.status === 'done'
+      ? existingTask?.status === 'done' ? existingTask.completedAt : new Date().toISOString()
+      : undefined,
   };
   if (editingTaskId.value) {
     const task = data.tasks.find((item) => item.id === editingTaskId.value);
@@ -841,7 +1051,13 @@ async function saveTask(): Promise<void> {
 }
 
 function toggleTaskStatus(task: StudyTask): void {
-  task.status = task.status === 'done' ? 'todo' : 'done';
+  if (task.status === 'done') {
+    task.status = 'todo';
+    task.completedAt = undefined;
+  } else {
+    task.status = 'done';
+    task.completedAt = new Date().toISOString();
+  }
   persistData();
   void syncNotifications();
   announce(task.status === 'done' ? 'Bien joué, tâche terminée !' : 'Tâche remise dans ta liste.');
@@ -1062,6 +1278,7 @@ function handleBackButton(event: Event): void {
   backEvent.detail.register(10, (processNextHandler) => {
     if (showTimer.value) closeTimer();
     else if (showFocusPicker.value) closeFocusPicker();
+    else if (showTaskDetails.value) closeTaskDetails();
     else if (showTaskEditor.value) closeTaskEditor();
     else if (showSubjectEditor.value) closeSubjectEditor();
     else if (activeView.value === 'subject') navigate('subjects');
@@ -1102,8 +1319,11 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('ionBackButton', handleBackButton);
+  clearTaskAttachments();
+  clearTaskDetailsMedia();
   if (timerTick) clearInterval(timerTick);
   if (reminderTick) clearInterval(reminderTick);
+  if (recordingTick) clearInterval(recordingTick);
   if (toastTimeout) clearTimeout(toastTimeout);
   if (nativeBackButtonListener) void nativeBackButtonListener.remove();
 });
