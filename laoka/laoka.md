@@ -15,4 +15,4 @@
     - Utiliser un design pour les mets : rouge, doree, et les icones compatbiles + images generes comme plats ou autres
 
 
-    +
+    

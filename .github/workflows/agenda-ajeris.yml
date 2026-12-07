@@ -1,0 +1,71 @@
+name: Build Ajeris Android APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Agenda-ajeris/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install dependencies
+        working-directory: Agenda-ajeris
+        run: npm ci
+
+      - name: Build web application
+        working-directory: Agenda-ajeris
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: Agenda-ajeris
+        run: npx cap add android
+
+      - name: Add microphone permission
+        working-directory: Agenda-ajeris
+        run: sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
+
+      - name: Sync Capacitor
+        working-directory: Agenda-ajeris
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: Agenda-ajeris/android
+        run: ./gradlew assembleDebug
+
+      - name: Name APK
+        working-directory: Agenda-ajeris
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/ajeris.apk
+
+      - name: Upload Ajeris APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ajeris-apk
+          path: Agenda-ajeris/android/app/build/outputs/apk/debug/ajeris.apk
+          if-no-files-found: error
