@@ -333,7 +333,7 @@ ion-icon { pointer-events: none; }
   .hero h1 { font-size: 25px; }
   .stat-card { grid-template-columns: 27px 1fr; column-gap: 5px; padding: 9px 7px; }
   .stat-icon { width: 26px; height: 26px; }
-  .stat-label { overflow: hidden; font-size: 7px; letter-spacing: .015em; text-overflow: clip; }
+  .stat-label { overflow: visible; font-size: 9px; letter-spacing: .015em; white-space: normal; }
   .stat-card strong { font-size: 18px; }
   .subject-task-actions { gap: 0; }
   .subject-task-actions button { width: 25px; }
@@ -355,6 +355,70 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 3px solid #56a0bb80;
   outline-offset: 2px;
 }
+
+html {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  position: static;
+  width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: visible;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  transform: none;
+  background-attachment: scroll;
+}
+
+#app, .app-frame { min-height: 100dvh; }
+.modal-backdrop { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.sheet { max-height: min(90dvh, 760px); overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+.eyebrow { font-size: 10px; }
+.stat-card { min-height: 78px; padding: 9px 8px; }
+.stat-label { font-size: 9px; }
+.subject-open { gap: 5px; padding: 10px 12px 8px; }
+.subject-art { width: 34px; height: 34px; }
+.subject-card-footer { padding: 3px 10px; }
+.subject-card-footer > button:first-child, .subject-edit { min-height: 44px; }
+.subject-edit { width: 44px; height: 44px; }
+.icon-button { width: 44px; height: 44px; }
+.date-arrow { width: 44px; height: 44px; flex-basis: 44px; }
+.text-button { min-height: 44px; }
+.deadline-alert > button { width: 44px; height: 44px; }
+.close-button { width: 44px; height: 44px; flex-basis: 44px; }
+.agenda-item { min-height: 72px; gap: 7px; padding: 8px 9px; }
+.task-check { width: 44px; height: 44px; flex-basis: 44px; }
+.agenda-time { font-size: 10px; }
+.agenda-task strong { font-size: 13px; }
+.agenda-task span { font-size: 10px; }
+.task-timer-small { width: 44px; height: 44px; flex-basis: 44px; }
+.agenda-filter button, .task-kind-filter button { min-height: 44px; font-size: 11px; }
+.subject-task-card { gap: 6px; padding: 8px 9px; }
+.subject-task-actions button, .delete-done { width: 44px; height: 44px; }
+.subject-task-main > strong { font-size: 12px; }
+.task-deadline { font-size: 10px; }
+.field-label { font-size: 11px; }
+.field-label > input, .field-label select, .input-suffix input { font-size: 16px; }
+.button { font-size: 12px; }
+.media-actions button { min-height: 44px; font-size: 10px; }
+.photo-attachment > button, .audio-attachment-heading button { width: 36px; height: 36px; }
+.detail-download-button { min-height: 44px; }
+.button-danger-text, .timer-reset { min-height: 44px; }
+.bottom-nav > button { min-height: 44px; font-size: 10px; }
+.media-empty, .media-actions button, .media-status, .media-error,
+.form-hint, .task-detail-grid dt, .task-detail-grid dd, .detail-empty-media,
+.focus-task-copy small, .upcoming-copy small, .subject-progress small { font-size: 10px; }
+.media-error { color: #8d4039; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

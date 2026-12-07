@@ -73,10 +73,10 @@
             <button class="date-arrow" type="button" aria-label="Jour suivant" @click="moveDate(1)"><ion-icon :icon="chevronForwardOutline" /></button>
           </div>
 
-          <div class="agenda-filter" role="tablist" aria-label="Filtrer l'agenda">
-            <button :class="{ active: dateFilter === 'today' }" type="button" @click="dateFilter = 'today'">Cette journée</button>
-            <button :class="{ active: dateFilter === 'overdue' }" type="button" @click="dateFilter = 'overdue'">En retard <span v-if="overdueTasks.length">{{ overdueTasks.length }}</span></button>
-            <button :class="{ active: dateFilter === 'completed' }" type="button" @click="dateFilter = 'completed'">Terminées <span v-if="completedTasksForSelectedDate.length">{{ completedTasksForSelectedDate.length }}</span></button>
+          <div class="agenda-filter" role="group" aria-label="Filtrer l'agenda">
+            <button :class="{ active: dateFilter === 'today' }" :aria-pressed="dateFilter === 'today'" type="button" @click="dateFilter = 'today'">Cette journée</button>
+            <button :class="{ active: dateFilter === 'overdue' }" :aria-pressed="dateFilter === 'overdue'" type="button" @click="dateFilter = 'overdue'">En retard <span v-if="overdueTasks.length">{{ overdueTasks.length }}</span></button>
+            <button :class="{ active: dateFilter === 'completed' }" :aria-pressed="dateFilter === 'completed'" type="button" @click="dateFilter = 'completed'">Terminées <span v-if="completedTasksForSelectedDate.length">{{ completedTasksForSelectedDate.length }}</span></button>
           </div>
 
           <div v-if="visibleAgendaTasks.length" class="agenda-list">
@@ -161,10 +161,10 @@
           <div><p class="eyebrow">LEÇONS & DEVOIRS</p><h2>À faire</h2></div>
           <button class="button button-primary small-button" type="button" @click="openTaskEditor()"><ion-icon :icon="addOutline" /> Ajouter</button>
         </div>
-        <div class="task-kind-filter">
-          <button :class="{ active: taskFilter === 'all' }" type="button" @click="taskFilter = 'all'">Tout <span>{{ subjectTasks(activeSubject.id).length }}</span></button>
-          <button :class="{ active: taskFilter === 'lesson' }" type="button" @click="taskFilter = 'lesson'"><ion-icon :icon="bookOutline" /> Leçons</button>
-          <button :class="{ active: taskFilter === 'assignment' }" type="button" @click="taskFilter = 'assignment'"><ion-icon :icon="documentTextOutline" /> Devoirs</button>
+        <div class="task-kind-filter" role="group" aria-label="Filtrer les tâches de la matière">
+          <button :class="{ active: taskFilter === 'all' }" :aria-pressed="taskFilter === 'all'" type="button" @click="taskFilter = 'all'">Tout <span>{{ subjectTasks(activeSubject.id).length }}</span></button>
+          <button :class="{ active: taskFilter === 'lesson' }" :aria-pressed="taskFilter === 'lesson'" type="button" @click="taskFilter = 'lesson'"><ion-icon :icon="bookOutline" /> Leçons</button>
+          <button :class="{ active: taskFilter === 'assignment' }" :aria-pressed="taskFilter === 'assignment'" type="button" @click="taskFilter = 'assignment'"><ion-icon :icon="documentTextOutline" /> Devoirs</button>
         </div>
         <div v-if="filteredSubjectTasks.length" class="subject-task-list">
           <article v-for="task in filteredSubjectTasks" :key="task.id" class="subject-task-card" :class="{ completed: task.status === 'done' }">
@@ -203,8 +203,8 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Navigation principale">
-      <button :class="{ active: activeView === 'agenda' }" type="button" @click="navigate('agenda')"><ion-icon :icon="activeView === 'agenda' ? calendar : calendarOutline" /><span>Agenda</span></button>
-      <button :class="{ active: activeView === 'subjects' || activeView === 'subject' }" type="button" @click="navigate('subjects')"><ion-icon :icon="activeView === 'subjects' || activeView === 'subject' ? book : bookOutline" /><span>Matières</span><i v-if="remainingCount" class="nav-badge">{{ remainingCount }}</i></button>
+      <button :class="{ active: activeView === 'agenda' }" :aria-current="activeView === 'agenda' ? 'page' : undefined" type="button" @click="navigate('agenda')"><ion-icon :icon="activeView === 'agenda' ? calendar : calendarOutline" /><span>Agenda</span></button>
+      <button :class="{ active: activeView === 'subjects' || activeView === 'subject' }" :aria-current="activeView === 'subjects' || activeView === 'subject' ? 'page' : undefined" type="button" @click="navigate('subjects')"><ion-icon :icon="activeView === 'subjects' || activeView === 'subject' ? book : bookOutline" /><span>Matières</span><i v-if="remainingCount" class="nav-badge">{{ remainingCount }}</i></button>
       <button class="nav-add" type="button" aria-label="Ajouter une tâche" @click="openTaskEditor()"><span><ion-icon :icon="addOutline" /></span></button>
       <button :class="{ active: timerState?.running }" type="button" aria-label="Ouvrir le mode Focus" @click="openFocusMenu"><ion-icon :icon="timerOutline" /><span>{{ timerTask ? timerDisplay : 'Focus' }}</span></button>
       <button :class="{ active: activeView === 'agenda' && dateFilter === 'overdue' }" type="button" @click="selectedDate = today; dateFilter = 'overdue'; navigate('agenda')"><ion-icon :icon="notificationsOutline" /><span>Rappels</span></button>
